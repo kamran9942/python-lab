@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="az" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ripschool Python Lab</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Pyodide (Brauzerdə Python 3.12 icra mühiti) -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #0b1120;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    textarea { tab-size: 4; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Bildirişləri -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- Xüsusi Modal (alert/confirm əvəzinə) -->
+  <div id="customModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 id="modalTitle" class="text-lg font-bold text-white mb-2">Bildiriş</h3>
+      <p id="modalMessage" class="text-sm text-slate-300 mb-6 leading-relaxed"></p>
+      <div class="flex justify-end gap-3">
+        <button id="modalCancelBtn" class="hidden px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition">Ləğv et</button>
+        <button id="modalConfirmBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       1. GİRİŞ EKRANI (Rol Seçimi: Şagird / Müəllim)
+  ========================================================== -->
+  <div id="landingView" class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-4xl">
+      <!-- Başlıq / Brend -->
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-4">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Canlı İnteraktiv Python Sinif Otağı
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-2">
+          Ripschool <span class="text-emerald-400">Python Lab</span>
+        </h1>
+        <p class="text-slate-400 text-sm sm:text-base max-w-xl mx-auto">
+          Müəllim otaq yaradır, şagirdlər ad və 6 simvollu otaq kodu ilə qoşulub Python kodlarını canlı icra edir və paylaşırlar.
+        </p>
+      </div>
+
+      <!-- Pyodide & Bağlantı Statusu -->
+      <div class="flex justify-center mb-6">
+        <div class="inline-flex items-center gap-2.5 bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl text-xs font-medium">
+          <span id="globalAuthDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="globalAuthStatus" class="text-slate-300">Sistemə qoşulur...</span>
+          <span class="text-slate-700">|</span>
+          <span id="globalPyDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="globalPyStatus" class="text-slate-300">Python yüklənir...</span>
+        </div>
+      </div>
+
+      <!-- Kartlar: Şagird və Müəllim -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Şagird Kimi Qoşul -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 text-xl">
+              🎓
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-white">Şagird kimi qoşul</h2>
+              <p class="text-xs text-slate-400">Müəllimin verdiyi 6 simvollu kodu daxil edin</p>
+            </div>
+          </div>
+
+          <form id="studentJoinForm" class="space-y-4 flex-1 flex flex-col">
+            <div>
+              <label for="studentNameInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Ad, Soyad</label>
+              <input id="studentNameInput" type="text" required placeholder="Məs: Əli Məmmədov"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-sm text-white outline-none transition" />
+            </div>
+
+            <div>
+              <label for="studentRoomCodeInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Otaq kodu (6 simvol)</label>
+              <input id="studentRoomCodeInput" type="text" required maxlength="6" placeholder="Məs: PY482K"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-sm font-mono uppercase tracking-widest text-white outline-none transition" />
+            </div>
+
+            <div id="studentJoinError" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/25 rounded-xl p-3"></div>
+
+            <button id="studentJoinBtn" type="submit"
+              class="mt-auto w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-semibold text-sm transition shadow-lg shadow-blue-900/30 flex items-center justify-center gap-2">
+              <span>Qoşul</span>
+              <span>→</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Müəllim Otağı Yarat / Yenidən Aç -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-xl">
+              👨‍🏫
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-white">Müəllim otağı yarat</h2>
+              <p class="text-xs text-slate-400">Yeni dərs otağı açın və ya mövcud otağa qayıdın</p>
+            </div>
+          </div>
+
+          <form id="teacherCreateForm" class="space-y-4">
+            <div>
+              <label for="teacherRoomNameInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Dərsin adı / Mövzu</label>
+              <input id="teacherRoomNameInput" type="text" required placeholder="Məs: Dövrlər - 10A"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm text-white outline-none transition" />
+            </div>
+
+            <div>
+              <label for="teacherStarterCodeInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Başlanğıc Python kodu (istəyə bağlı)</label>
+              <textarea id="teacherStarterCodeInput" rows="3" spellcheck="false"
+                class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-xs font-mono text-slate-200 outline-none transition resize-none">ad = input("Adınızı daxil edin: ")
+print(f"Salam, {ad}! Ripschool Python Lab-a xoş gəldiniz.")</textarea>
+            </div>
+
+            <button id="teacherCreateBtn" type="submit"
+              class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-semibold text-sm transition shadow-lg shadow-emerald-900/30">
+              + Otaq yarat
+            </button>
+          </form>
+
+          <!-- Mövcud otağa qayıt -->
+          <div class="mt-5 pt-4 border-t border-slate-800">
+            <label for="teacherReopenCodeInput" class="block text-xs font-semibold text-slate-400 mb-2">Mövcud otağı yenidən aç (kod ilə)</label>
+            <div class="flex gap-2">
+              <input id="teacherReopenCodeInput" type="text" maxlength="6" placeholder="PY482K"
+                class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 text-xs font-mono uppercase tracking-widest text-white outline-none" />
+              <button id="teacherReopenBtn" type="button"
+                class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+                Aç
+              </button>
+            </div>
+            <div id="teacherError" class="hidden mt-2 text-xs text-red-400 bg-red-500/10 border border-red-500/25 rounded-xl p-2.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-center text-xs text-slate-500 mt-6">
+        Ripschool.az • Python 3.12 (Pyodide) birbaşa brauzerdə işləyir
+      </p>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       2. ŞAGİRD İŞ SAHƏSİ (Student Workspace View)
+  ========================================================== -->
+  <div id="studentView" class="hidden min-h-screen flex flex-col">
+    <!-- Başlıq paneli -->
+    <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-3 sticky top-0 z-30 backdrop-blur">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold text-sm">
+            PY
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="stRoomName" class="text-sm sm:text-base font-bold text-white">Otaq</h2>
+              <span id="stRoomCode" class="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-emerald-400 font-mono text-xs font-bold tracking-wider">------</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+              <span>Şagird: <strong id="stStudentName" class="text-slate-200">-</strong></span>
+              <span class="text-slate-700">•</span>
+              <span id="stPyStatus" class="text-amber-400">Python yüklənir...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="stSyncBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-[11px] font-medium text-slate-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Sinxronlaşır
+          </span>
+          <button id="stLeaveBtn" type="button"
+            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-red-500/20 hover:text-red-300 border border-slate-700 text-slate-200 text-xs font-semibold transition">
+            Çıxış
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Müəllim tapşırığı / Yeniləmə bildirişi -->
+    <div id="stTaskBanner" class="hidden bg-emerald-500/10 border-b border-emerald-500/25 px-4 py-2.5">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs sm:text-sm text-emerald-200">
+          <strong class="font-semibold">Müəllimdən tapşırıq:</strong>
+          <span id="stTaskPromptText" class="ml-1">Yeni başlanğıc kod göndərildi.</span>
+        </div>
+        <button id="stLoadTaskBtn" type="button"
+          class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+          Müəllimin kodunu yüklə
+        </button>
+      </div>
+    </div>
+
+    <!-- Müəllim rəyi (varsa görünür) -->
+    <div id="stFeedbackBanner" class="hidden bg-blue-500/10 border-b border-blue-500/25 px-4 py-2.5">
+      <div class="max-w-7xl mx-auto flex items-start gap-2 text-xs sm:text-sm text-blue-200">
+        <span>💬</span>
+        <div>
+          <strong class="font-semibold">Müəllimin rəyi:</strong>
+          <span id="stFeedbackText" class="ml-1"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Əsas Redaktor & Konsol -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- Kod Redaktoru -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden shadow-xl min-h-[380px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-slate-900/90 border-b border-slate-800">
+          <span class="text-xs font-semibold text-slate-300 font-mono">main.py <span class="text-slate-500 font-sans ml-1">(Tab = 4 boşluq, Ctrl+Enter = İşə sal)</span></span>
+          <div class="flex items-center gap-2">
+            <button id="stSubmitBtn" type="button"
+              class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
+              Müəllimə göndər / Saxla
+            </button>
+            <button id="stRunBtn" type="button" disabled
+              class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold transition">
+              ▶ İşə sal (Run)
+            </button>
+          </div>
+        </div>
+        <textarea id="stCodeEditor" spellcheck="false" placeholder="# Python kodunuzu bura yazın..."
+          class="flex-1 w-full p-4 bg-slate-950 text-slate-100 font-mono text-sm leading-relaxed outline-none resize-none min-h-[320px]"></textarea>
+      </div>
+
+      <!-- Çıxış Konsolu -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden shadow-xl min-h-[280px]">
+        <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900/90 border-b border-slate-800">
+          <span class="text-xs font-semibold text-slate-300 font-mono">Çıxış (Console)</span>
+          <button id="stClearBtn" type="button"
+            class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">
+            Nəticəni təmizlə
+          </button>
+        </div>
+        <pre id="stConsoleOutput"
+          class="flex-1 w-full p-4 bg-slate-950 text-slate-200 font-mono text-sm whitespace-pre-wrap break-words overflow-y-auto min-h-[240px]">Burada nəticə görünəcək...</pre>
+      </div>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       3. MÜƏLLİM İDARƏETMƏ PANELİ (Teacher Dashboard View)
+  ========================================================== -->
+  <div id="teacherView" class="hidden min-h-screen flex flex-col">
+    <!-- Başlıq paneli -->
+    <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-3 sticky top-0 z-30 backdrop-blur">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg">
+            👨‍🏫
+          </div>
+          <div>
+            <h2 id="trRoomName" class="text-base sm:text-lg font-bold text-white leading-tight">Dərs otağı</h2>
+            <p class="text-xs text-slate-400">
+              Qoşulan şagirdlər: <strong id="trStudentCount" class="text-emerald-400">0</strong>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 flex-wrap">
+          <!-- Kopyalana bilən böyük Otaq Kodu -->
+          <button id="trCopyCodeBtn" type="button" title="Kodu kopyala"
+            class="group flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-950 border border-emerald-500/40 hover:border-emerald-400 transition">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Otaq Kodu:</span>
+            <span id="trRoomCodeBadge" class="text-lg font-mono font-extrabold tracking-widest text-emerald-400">------</span>
+            <span class="text-xs text-slate-500 group-hover:text-emerald-300">📋</span>
+          </button>
+
+          <button id="trBackBtn" type="button"
+            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+            Geri
+          </button>
+          <button id="trCloseRoomBtn" type="button"
+            class="px-3.5 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/30 border border-red-500/30 text-red-300 text-xs font-semibold transition">
+            Otağı bağla
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 space-y-5">
+      <!-- Tapşırıq / Başlanğıc kod yayım paneli -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white">Tapşırıq və Başlanğıc Kod Yayımı</h3>
+            <p class="text-xs text-slate-400">Bu hissəni yenilədikdə bütün şagirdlərin ekranında yeni tapşırıq bildirişi görünür.</p>
+          </div>
+          <button id="trPushTaskBtn" type="button"
+            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition shadow-lg shadow-emerald-900/30">
+            Bütün şagirdlərə göndər
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div>
+            <label for="trTaskPromptInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Tapşırığın mətni (qısa təlimat)</label>
+            <textarea id="trTaskPromptInput" rows="3" placeholder="Məs: 1-dən 10-a qədər cüt ədədlərin cəmini tapan proqram yazın."
+              class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 text-sm text-white outline-none resize-none"></textarea>
+          </div>
+          <div>
+            <label for="trTaskCodeInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Başlanğıc Python kodu</label>
+            <textarea id="trTaskCodeInput" rows="3" spellcheck="false" placeholder="# Başlanğıc kod..."
+              class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 text-xs font-mono text-slate-100 outline-none resize-none"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Canlı Şagird Siyahısı / Grid -->
+      <section>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm sm:text-base font-bold text-white">Canlı Şagirdlər</h3>
+          <span class="text-xs text-slate-400">Ətraflı baxmaq və işə salmaq üçün şagirdin kartına klikləyin</span>
+        </div>
+
+        <div id="trStudentsEmpty" class="bg-slate-900/60 border border-dashed border-slate-700 rounded-2xl p-10 text-center">
+          <p class="text-slate-300 font-semibold text-sm mb-1">Hələ heç bir şagird qoşulmayıb</p>
+          <p class="text-slate-500 text-xs">Şagirdlərə yuxarıdakı 6 simvollu otaq kodunu verin.</p>
+        </div>
+
+        <div id="trStudentsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       4. MÜƏLLİM ÜÇÜN ŞAGİRD DETAL MODALI
+  ========================================================== -->
+  <div id="studentDetailModal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- Modal Başlığı -->
+      <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-800 bg-slate-900">
+        <div>
+          <h3 id="sdStudentName" class="text-lg font-bold text-white">Şagird</h3>
+          <p id="sdStudentMeta" class="text-xs text-slate-400">Son yenilənmə: -</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="sdRunCodeBtn" type="button"
+            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+            ▶ Kodu işə sal
+          </button>
+          <button id="sdCloseBtn" type="button"
+            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+            Bağla
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Məzmunu -->
+      <div class="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-2">
+          <label class="text-xs font-semibold text-slate-300 font-mono">Şagirdin Python kodu</label>
+          <pre id="sdStudentCode" class="flex-1 min-h-[240px] max-h-[380px] overflow-auto p-4 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs sm:text-sm text-slate-100 whitespace-pre-wrap break-words"></pre>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-semibold text-slate-300 font-mono">Son konsol çıxışı (şagird / müəllim)</label>
+            <pre id="sdStudentOutput" class="min-h-[150px] max-h-[220px] overflow-auto p-4 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs sm:text-sm text-slate-200 whitespace-pre-wrap break-words"></pre>
+          </div>
+
+          <!-- Müəllim rəyi / qeydi -->
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5">
+            <label for="sdFeedbackInput" class="block text-xs font-semibold text-blue-300 mb-1.5">Müəllim rəyi / qeydi (şagirdin ekranında dərhal görünəcək)</label>
+            <textarea id="sdFeedbackInput" rows="2" placeholder="Məs: Əla! İndi isə for dövrünü while ilə əvəz etməyə çalış."
+              class="w-full p-2.5 rounded-lg bg-slate-900 border border-slate-700 focus:border-blue-500 text-xs sm:text-sm text-white outline-none resize-none mb-2"></textarea>
+            <button id="sdSaveFeedbackBtn" type="button"
+              class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
+              Rəyi göndər
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT: Firebase Firestore + Pyodide + App Logic
+  ========================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, collection
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================
+    // 1. Firebase Konfiqurasiyası və Qlobal Dəyişənlər
+    // =========================================================
+    const appId = typeof __app_id !== "undefined" ? __app_id : "ripschool-python-lab";
+    const firebaseConfig = typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null;
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let pyodide = null;
+    let pyodideReady = false;
+
+    // Aktiv sessiya vəziyyəti
+    let activeRole = null; // 'student' | 'teacher'
+    let activeRoomCode = null;
+    let activeStudentName = null;
+    let unsubscribeRoom = null;
+    let unsubscribeStudents = null;
+    let latestTaskCodeFromTeacher = "";
+    let syncDebounceTimer = null;
+    let selectedStudentDocId = null;
+    let studentsCache = [];
+    let currentOutputText = "";
+
+    // DOM elementləri
+    const landingView = document.getElementById("landingView");
+    const studentView = document.getElementById("studentView");
+    const teacherView = document.getElementById("teacherView");
+
+    const globalAuthDot = document.getElementById("globalAuthDot");
+    const globalAuthStatus = document.getElementById("globalAuthStatus");
+    const globalPyDot = document.getElementById("globalPyDot");
+    const globalPyStatus = document.getElementById("globalPyStatus");
+
+    // =========================================================
+    // 2. Köməkçi Funksiyalar (Toast, Modal, Kopyalama, Kod)
+    // =========================================================
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      const colors = {
+        success: "bg-emerald-950/95 border-emerald-500/50 text-emerald-200",
+        error: "bg-red-950/95 border-red-500/50 text-red-200",
+        info: "bg-slate-900/95 border-slate-600 text-slate-100",
+      };
+      el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs sm:text-sm font-medium shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(-8px)";
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function showModal({ title = "Bildiriş", message = "", confirmText = "OK", showCancel = false }) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("customModal");
+        const titleEl = document.getElementById("modalTitle");
+        const msgEl = document.getElementById("modalMessage");
+        const cancelBtn = document.getElementById("modalCancelBtn");
+        const confirmBtn = document.getElementById("modalConfirmBtn");
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        confirmBtn.textContent = confirmText;
+        cancelBtn.classList.toggle("hidden", !showCancel);
+        modal.classList.remove("hidden");
+
+        const cleanup = (result) => {
+          modal.classList.add("hidden");
+          confirmBtn.onclick = null;
+          cancelBtn.onclick = null;
+          resolve(result);
+        };
+
+        confirmBtn.onclick = () => cleanup(true);
+        cancelBtn.onclick = () => cleanup(false);
+      });
+    }
+
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast(`Kopyalandı: ${text}`, "success");
+      } catch (e) {
+        showToast("Kopyalamaq mümkün olmadı.", "error");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    function formatTime(isoOrMs) {
+      if (!isoOrMs) return "-";
+      const d = new Date(isoOrMs);
+      if (isNaN(d.getTime())) return "-";
+      return d.toLocaleTimeString("az-AZ", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function switchView(viewName) {
+      landingView.classList.toggle("hidden", viewName !== "landing");
+      studentView.classList.toggle("hidden", viewName !== "student");
+      teacherView.classList.toggle("hidden", viewName !== "teacher");
+    }
+
+    function getRoomDocRef(roomCode) {
+      return doc(db, "artifacts", appId, "public", "data", "rooms", roomCode);
+    }
+
+    function getStudentsColRef(roomCode) {
+      return collection(db, "artifacts", appId, "public", "data", `room_${roomCode}_students`);
+    }
+
+    function getStudentDocRef(roomCode, uid) {
+      return doc(db, "artifacts", appId, "public", "data", `room_${roomCode}_students`, uid);
+    }
+
+    // =========================================================
+    // 3. Firebase Auth və Pyodide İlkin Yükləmə
+    // =========================================================
+    async function initFirebase() {
+      if (!firebaseConfig) {
+        globalAuthDot.className = "w-2 h-2 rounded-full bg-red-500";
+        globalAuthStatus.textContent = "Firebase konfiqurasiyası tapılmadı";
+        return;
+      }
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        globalAuthDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        globalAuthStatus.textContent = "Serverə qoşuldu";
+      } catch (err) {
+        console.error("Firebase init error:", err);
+        globalAuthDot.className = "w-2 h-2 rounded-full bg-red-500";
+        globalAuthStatus.textContent = "Bağlantı xətası";
+        showToast("Serverə qoşulmaq mümkün olmadı: " + err.message, "error");
+      }
+    }
+
+    let pyStdoutHandler = null;
+    let pyStderrHandler = null;
+
+    async function initPyodide() {
+      try {
+        pyodide = await loadPyodide({
+          stdout: (text) => {
+            if (pyStdoutHandler) pyStdoutHandler(text);
+          },
+          stderr: (text) => {
+            if (pyStderrHandler) pyStderrHandler(text);
+          }
+        });
+
+        // Brauzerdə input() işləməsi üçün prompt() əvəzləməsi
+        await pyodide.runPythonAsync(`
+import builtins
+from js import prompt
+
+def _browser_input(msg=""):
+    val = prompt(str(msg))
+    return "" if val is None else str(val)
+
+builtins.input = _browser_input
+        `);
+
+        pyodideReady = true;
+        globalPyDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        globalPyStatus.textContent = "Python 3.12 hazırdır";
+
+        const stPyStatus = document.getElementById("stPyStatus");
+        const stRunBtn = document.getElementById("stRunBtn");
+        if (stPyStatus) {
+          stPyStatus.textContent = "Hazırdır (Python 3.12)";
+          stPyStatus.className = "text-emerald-400 font-medium";
+        }
+        if (stRunBtn) stRunBtn.disabled = false;
+      } catch (err) {
+        console.error("Pyodide error:", err);
+        globalPyDot.className = "w-2 h-2 rounded-full bg-red-500";
+        globalPyStatus.textContent = "Python yüklənmədi";
+        const stPyStatus = document.getElementById("stPyStatus");
+        if (stPyStatus) {
+          stPyStatus.textContent = "Yüklənmə xətası";
+          stPyStatus.className = "text-red-400";
+        }
+      }
+    }
+
+    // Tab = 4 boşluq dəstəyi
+    function enableTabIndentation(textareaEl, onCtrlEnter) {
+      textareaEl.addEventListener("keydown", (e) => {
+        if (e.key === "Tab") {
+          e.preventDefault();
+          const start = textareaEl.selectionStart;
+          const end = textareaEl.selectionEnd;
+          textareaEl.value = textareaEl.value.substring(0, start) + "    " + textareaEl.value.substring(end);
+          textareaEl.selectionStart = textareaEl.selectionEnd = start + 4;
+          textareaEl.dispatchEvent(new Event("input"));
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && onCtrlEnter) {
+          onCtrlEnter();
+        }
+      });
+    }
+
+    // =========================================================
+    // 4. ŞAGİRD FUNKSİYALARI (Qoşulma, Kod icrası, Sinxron)
+    // =========================================================
+    const studentJoinForm = document.getElementById("studentJoinForm");
+    const studentJoinError = document.getElementById("studentJoinError");
+    const stCodeEditor = document.getElementById("stCodeEditor");
+    const stConsoleOutput = document.getElementById("stConsoleOutput");
+    const stRunBtn = document.getElementById("stRunBtn");
+    const stClearBtn = document.getElementById("stClearBtn");
+    const stSubmitBtn = document.getElementById("stSubmitBtn");
+    const stLeaveBtn = document.getElementById("stLeaveBtn");
+    const stLoadTaskBtn = document.getElementById("stLoadTaskBtn");
+
+    function appendToConsole(el, text, isError = false) {
+      if (isError) {
+        const span = document.createElement("span");
+        span.className = "text-red-400";
+        span.textContent = text + "\n";
+        el.appendChild(span);
+      } else {
+        el.appendChild(document.createTextNode(text + "\n"));
+      }
+      el.scrollTop = el.scrollHeight;
+    }
+
+    async function syncStudentState(status = "editing") {
+      if (!db || !currentUser || !activeRoomCode || activeRole !== "student") return;
+      try {
+        await setDoc(getStudentDocRef(activeRoomCode, currentUser.uid), {
+          uid: currentUser.uid,
+          name: activeStudentName,
+          code: stCodeEditor.value,
+          output: currentOutputText,
+          status: status,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.error("Student sync error:", err);
+      }
+    }
+
+    function scheduleStudentSync() {
+      if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
+      syncDebounceTimer = setTimeout(() => syncStudentState("editing"), 700);
+    }
+
+    async function runStudentCode() {
+      if (!pyodideReady) {
+        showToast("Python hələ yüklənir, bir neçə saniyə gözləyin.", "info");
+        return;
+      }
+      stConsoleOutput.textContent = "";
+      currentOutputText = "";
+      stRunBtn.disabled = true;
+
+      pyStdoutHandler = (text) => {
+        currentOutputText += text + "\n";
+        appendToConsole(stConsoleOutput, text, false);
+      };
+      pyStderrHandler = (text) => {
+        currentOutputText += "[XƏTA] " + text + "\n";
+        appendToConsole(stConsoleOutput, text, true);
+      };
+
+      try {
+        await pyodide.runPythonAsync(stCodeEditor.value);
+      } catch (err) {
+        const errStr = err.toString();
+        currentOutputText += errStr + "\n";
+        appendToConsole(stConsoleOutput, errStr, true);
+      } finally {
+        stRunBtn.disabled = false;
+        syncStudentState("ran");
+      }
+    }
+
+    enableTabIndentation(stCodeEditor, () => {
+      if (!stRunBtn.disabled) runStudentCode();
+    });
+
+    stCodeEditor.addEventListener("input", scheduleStudentSync);
+    stRunBtn.addEventListener("click", runStudentCode);
+    stClearBtn.addEventListener("click", () => {
+      stConsoleOutput.textContent = "";
+      currentOutputText = "";
+    });
+    stSubmitBtn.addEventListener("click", async () => {
+      await syncStudentState("submitted");
+      showToast("Kodunuz müəllimə göndərildi və saxlanıldı!", "success");
+    });
+
+    stLoadTaskBtn.addEventListener("click", async () => {
+      const ok = await showModal({
+        title: "Müəllimin kodunu yüklə",
+        message: "Cari kod sahəsindəki yazınız müəllimin göndərdiyi başlanğıc kod ilə əvəz olunacaq. Davam edilsin?",
+        confirmText: "Bəli, yüklə",
+        showCancel: true
+      });
+      if (ok) {
+        stCodeEditor.value = latestTaskCodeFromTeacher;
+        syncStudentState("editing");
+        showToast("Müəllimin başlanğıc kodu yükləndi.", "success");
+      }
+    });
+
+    studentJoinForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      studentJoinError.classList.add("hidden");
+
+      if (!currentUser || !db) {
+        studentJoinError.textContent = "Serverə qoşulma gözlənilir, bir neçə saniyə sonra yenidən yoxlayın.";
+        studentJoinError.classList.remove("hidden");
+        return;
+      }
+
+      const name = document.getElementById("studentNameInput").value.trim();
+      const code = document.getElementById("studentRoomCodeInput").value.trim().toUpperCase();
+
+      if (!name || code.length !== 6) {
+        studentJoinError.textContent = "Zəhmət olmasa adınızı və 6 simvollu otaq kodunu düzgün daxil edin.";
+        studentJoinError.classList.remove("hidden");
+        return;
+      }
+
+      try {
+        const roomSnap = await getDoc(getRoomDocRef(code));
+        if (!roomSnap.exists()) {
+          studentJoinError.textContent = `"${code}" kodlu otaq tapılmadı. Kodu yoxlayın.`;
+          studentJoinError.classList.remove("hidden");
+          return;
+        }
+
+        const roomData = roomSnap.data();
+        if (roomData.isClosed) {
+          studentJoinError.textContent = "Bu otaq müəllim tərəfindən bağlanıb.";
+          studentJoinError.classList.remove("hidden");
+          return;
+        }
+
+        activeRole = "student";
+        activeRoomCode = code;
+        activeStudentName = name;
+
+        document.getElementById("stRoomName").textContent = roomData.name || "Python Dərsi";
+        document.getElementById("stRoomCode").textContent = code;
+        document.getElementById("stStudentName").textContent = name;
+
+        latestTaskCodeFromTeacher = roomData.starterCode || "";
+        stCodeEditor.value = latestTaskCodeFromTeacher;
+        stConsoleOutput.textContent = "Burada nəticə görünəcək...";
+        currentOutputText = "";
+
+        if (pyodideReady) {
+          document.getElementById("stPyStatus").textContent = "Hazırdır (Python 3.12)";
+          document.getElementById("stPyStatus").className = "text-emerald-400 font-medium";
+          stRunBtn.disabled = false;
+        }
+
+        // Şagird qeydini yaradaq
+        await syncStudentState("joined");
+
+        // Otaq dəyişikliklərini (tapşırıq yayımı və otağın bağlanması) dinləyək
+        if (unsubscribeRoom) unsubscribeRoom();
+        unsubscribeRoom = onSnapshot(getRoomDocRef(code), (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+          if (data.isClosed) {
+            showToast("Müəllim otağı bağladı.", "info");
+            leaveCurrentSession();
+            return;
+          }
+          if (data.starterCode !== undefined || data.taskPrompt) {
+            latestTaskCodeFromTeacher = data.starterCode || "";
+            const banner = document.getElementById("stTaskBanner");
+            const promptEl = document.getElementById("stTaskPromptText");
+            promptEl.textContent = data.taskPrompt || "Müəllim yeni başlanğıc kod göndərdi.";
+            banner.classList.remove("hidden");
+          }
+        }, (err) => console.error("Room snapshot error:", err));
+
+        // Öz sənədimizdəki müəllim rəyini dinləyək
+        if (unsubscribeStudents) unsubscribeStudents();
+        unsubscribeStudents = onSnapshot(getStudentDocRef(code, currentUser.uid), (snap) => {
+          if (!snap.exists()) return;
+          const myData = snap.data();
+          const fbBanner = document.getElementById("stFeedbackBanner");
+          const fbText = document.getElementById("stFeedbackText");
+          if (myData.feedback && myData.feedback.trim() !== "") {
+            fbText.textContent = myData.feedback;
+            fbBanner.classList.remove("hidden");
+          } else {
+            fbBanner.classList.add("hidden");
+          }
+        }, (err) => console.error("Student feedback snapshot error:", err));
+
+        switchView("student");
+        showToast(`${roomData.name} otağına qoşuldunuz!`, "success");
+      } catch (err) {
+        console.error(err);
+        studentJoinError.textContent = "Xəta baş verdi: " + err.message;
+        studentJoinError.classList.remove("hidden");
+      }
+    });
+
+    function leaveCurrentSession() {
+      if (unsubscribeRoom) { unsubscribeRoom(); unsubscribeRoom = null; }
+      if (unsubscribeStudents) { unsubscribeStudents(); unsubscribeStudents = null; }
+      if (syncDebounceTimer) { clearTimeout(syncDebounceTimer); syncDebounceTimer = null; }
+      activeRole = null;
+      activeRoomCode = null;
+      activeStudentName = null;
+      selectedStudentDocId = null;
+      document.getElementById("studentDetailModal").classList.add("hidden");
+      document.getElementById("stTaskBanner").classList.add("hidden");
+      document.getElementById("stFeedbackBanner").classList.add("hidden");
+      switchView("landing");
+    }
+
+    stLeaveBtn.addEventListener("click", async () => {
+      const ok = await showModal({
+        title: "Otaqdan çıxış",
+        message: "Otaqdan çıxmaq istədiyinizə əminsiniz?",
+        confirmText: "Çıxış et",
+        showCancel: true
+      });
+      if (ok) leaveCurrentSession();
+    });
+
+    // =========================================================
+    // 5. MÜƏLLİM FUNKSİYALARI (Otaq yaratma, İzləmə, Rəy)
+    // =========================================================
+    const teacherCreateForm = document.getElementById("teacherCreateForm");
+    const teacherReopenBtn = document.getElementById("teacherReopenBtn");
+    const teacherError = document.getElementById("teacherError");
+    const trCopyCodeBtn = document.getElementById("trCopyCodeBtn");
+    const trPushTaskBtn = document.getElementById("trPushTaskBtn");
+    const trBackBtn = document.getElementById("trBackBtn");
+    const trCloseRoomBtn = document.getElementById("trCloseRoomBtn");
+    const trStudentsGrid = document.getElementById("trStudentsGrid");
+    const trStudentsEmpty = document.getElementById("trStudentsEmpty");
+
+    async function openTeacherDashboard(roomCode, roomData) {
+      activeRole = "teacher";
+      activeRoomCode = roomCode;
+
+      document.getElementById("trRoomName").textContent = roomData.name || "Dərs otağı";
+      document.getElementById("trRoomCodeBadge").textContent = roomCode;
+      document.getElementById("trTaskPromptInput").value = roomData.taskPrompt || "";
+      document.getElementById("trTaskCodeInput").value = roomData.starterCode || "";
+
+      if (unsubscribeStudents) unsubscribeStudents();
+      unsubscribeStudents = onSnapshot(getStudentsColRef(roomCode), (snapshot) => {
+        studentsCache = [];
+        snapshot.forEach((docSnap) => {
+          studentsCache.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        // Ən son yenilənənlər üstdə görünsün
+        studentsCache.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        renderTeacherStudentsGrid();
+
+        // Əgər detal modalı açıqdırsa, məlumatları canlı yenilə
+        if (selectedStudentDocId) {
+          const updated = studentsCache.find((s) => s.id === selectedStudentDocId);
+          if (updated) {
+            document.getElementById("sdStudentCode").textContent = updated.code || "";
+            document.getElementById("sdStudentMeta").textContent = `Son yenilənmə: ${formatTime(updated.updatedAt)}`;
+            if (document.getElementById("sdStudentOutput").dataset.source !== "teacher-run") {
+              document.getElementById("sdStudentOutput").textContent = updated.output || "(Hələ çıxış yoxdur)";
+            }
+          }
+        }
+      }, (err) => console.error("Teacher students snapshot error:", err));
+
+      switchView("teacher");
+    }
+
+    function getStatusBadge(status) {
+      if (status === "submitted") {
+        return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Göndərildi</span>`;
+      }
+      if (status === "ran") {
+        return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/30">İşə salındı</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">Yazır...</span>`;
+    }
+
+    function renderTeacherStudentsGrid() {
+      document.getElementById("trStudentCount").textContent = String(studentsCache.length);
+      trStudentsEmpty.classList.toggle("hidden", studentsCache.length > 0);
+      trStudentsGrid.innerHTML = "";
+
+      studentsCache.forEach((student) => {
+        const preview = (student.code || "").split("\n").slice(0, 4).join("\n");
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-emerald-500/40 rounded-2xl p-4 transition shadow-lg flex flex-col gap-3";
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2 w-full">
+            <div>
+              <div class="font-bold text-sm text-white">${escapeHtml(student.name || "Adsız Şagird")}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Yenilənmə: ${formatTime(student.updatedAt)}</div>
+            </div>
+            ${getStatusBadge(student.status)}
+          </div>
+          <pre class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800/80 text-[11px] font-mono text-slate-300 overflow-hidden max-h-[84px] whitespace-pre-wrap break-words">${escapeHtml(preview || "# Hələ kod yazılmayıb")}</pre>
+          <div class="flex items-center justify-between text-[11px] text-slate-400 w-full">
+            <span>${student.feedback ? "💬 Rəy göndərilib" : "Rəy yoxdur"}</span>
+            <span class="text-emerald-400 font-semibold">Bax →</span>
+          </div>
+        `;
+        card.addEventListener("click", () => openStudentDetailModal(student));
+        trStudentsGrid.appendChild(card);
+      });
+    }
+
+    function openStudentDetailModal(student) {
+      selectedStudentDocId = student.id;
+      document.getElementById("sdStudentName").textContent = student.name || "Şagird";
+      document.getElementById("sdStudentMeta").textContent = `Son yenilənmə: ${formatTime(student.updatedAt)}`;
+      document.getElementById("sdStudentCode").textContent = student.code || "";
+      const outEl = document.getElementById("sdStudentOutput");
+      outEl.dataset.source = "student";
+      outEl.textContent = student.output || "(Hələ çıxış yoxdur)";
+      document.getElementById("sdFeedbackInput").value = student.feedback || "";
+      document.getElementById("studentDetailModal").classList.remove("hidden");
+    }
+
+    document.getElementById("sdCloseBtn").addEventListener("click", () => {
+      selectedStudentDocId = null;
+      document.getElementById("studentDetailModal").classList.add("hidden");
+    });
+
+    document.getElementById("sdRunCodeBtn").addEventListener("click", async () => {
+      if (!pyodideReady) {
+        showToast("Python hələ yüklənir...", "info");
+        return;
+      }
+      const code = document.getElementById("sdStudentCode").textContent;
+      const outEl = document.getElementById("sdStudentOutput");
+      outEl.dataset.source = "teacher-run";
+      outEl.textContent = "";
+
+      pyStdoutHandler = (text) => appendToConsole(outEl, text, false);
+      pyStderrHandler = (text) => appendToConsole(outEl, text, true);
+
+      try {
+        await pyodide.runPythonAsync(code);
+      } catch (err) {
+        appendToConsole(outEl, err.toString(), true);
+      }
+    });
+
+    document.getElementById("sdSaveFeedbackBtn").addEventListener("click", async () => {
+      if (!selectedStudentDocId || !activeRoomCode) return;
+      const feedback = document.getElementById("sdFeedbackInput").value.trim();
+      try {
+        await updateDoc(getStudentDocRef(activeRoomCode, selectedStudentDocId), {
+          feedback: feedback
+        });
+        showToast("Rəy şagirdin ekranına göndərildi!", "success");
+      } catch (err) {
+        showToast("Rəy göndərilərkən xəta: " + err.message, "error");
+      }
+    });
+
+    teacherCreateForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      teacherError.classList.add("hidden");
+
+      if (!currentUser || !db) {
+        teacherError.textContent = "Serverə qoşulma gözlənilir.";
+        teacherError.classList.remove("hidden");
+        return;
+      }
+
+      const name = document.getElementById("teacherRoomNameInput").value.trim();
+      const starterCode = document.getElementById("teacherStarterCodeInput").value;
+      const roomCode = generateRoomCode();
+
+      const roomData = {
+        code: roomCode,
+        name: name,
+        starterCode: starterCode,
+        taskPrompt: "",
+        isClosed: false,
+        teacherUid: currentUser.uid,
+        createdAt: Date.now()
+      };
+
+      try {
+        await setDoc(getRoomDocRef(roomCode), roomData);
+        await openTeacherDashboard(roomCode, roomData);
+        showToast(`Otaq yaradıldı! Kod: ${roomCode}`, "success");
+      } catch (err) {
+        teacherError.textContent = "Otaq yaradılarkən xəta: " + err.message;
+        teacherError.classList.remove("hidden");
+      }
+    });
+
+    teacherReopenBtn.addEventListener("click", async () => {
+      teacherError.classList.add("hidden");
+      const code = document.getElementById("teacherReopenCodeInput").value.trim().toUpperCase();
+      if (code.length !== 6) {
+        teacherError.textContent = "Zəhmət olmasa 6 simvollu otaq kodunu daxil edin.";
+        teacherError.classList.remove("hidden");
+        return;
+      }
+      try {
+        const snap = await getDoc(getRoomDocRef(code));
+        if (!snap.exists()) {
+          teacherError.textContent = `"${code}" kodlu otaq tapılmadı.`;
+          teacherError.classList.remove("hidden");
+          return;
+        }
+        await openTeacherDashboard(code, snap.data());
+        showToast(`Otaq açıldı: ${code}`, "success");
+      } catch (err) {
+        teacherError.textContent = "Xəta: " + err.message;
+        teacherError.classList.remove("hidden");
+      }
+    });
+
+    trCopyCodeBtn.addEventListener("click", () => {
+      if (activeRoomCode) copyTextToClipboard(activeRoomCode);
+    });
+
+    trPushTaskBtn.addEventListener("click", async () => {
+      if (!activeRoomCode) return;
+      const taskPrompt = document.getElementById("trTaskPromptInput").value.trim();
+      const starterCode = document.getElementById("trTaskCodeInput").value;
+      try {
+        await updateDoc(getRoomDocRef(activeRoomCode), {
+          taskPrompt: taskPrompt,
+          starterCode: starterCode,
+          taskUpdatedAt: Date.now()
+        });
+        showToast("Tapşırıq və başlanğıc kod bütün şagirdlərə göndərildi!", "success");
+      } catch (err) {
+        showToast("Xəta: " + err.message, "error");
+      }
+    });
+
+    trBackBtn.addEventListener("click", () => leaveCurrentSession());
+
+    trCloseRoomBtn.addEventListener("click", async () => {
+      const ok = await showModal({
+        title: "Otağı bağla",
+        message: "Otağı bağlasanız, bütün şagirdlər avtomatik otaqdan çıxarılacaq. Davam edilsin?",
+        confirmText: "Bəli, bağla",
+        showCancel: true
+      });
+      if (!ok) return;
+      try {
+        await updateDoc(getRoomDocRef(activeRoomCode), { isClosed: true });
+        showToast("Otaq bağlandı.", "info");
+        leaveCurrentSession();
+      } catch (err) {
+        showToast("Xəta: " + err.message, "error");
+      }
+    });
+
+    // Başlanğıcda Firebase və Pyodide yüklənsin
+    initFirebase();
+    initPyodide();
+  </script>
+</body>
+</html>
